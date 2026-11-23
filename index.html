@@ -4609,7 +4609,7 @@ function openKpchForm(){
    บันทึกที่ collection "rewardIntents" รายการรางวัลใน dropdown ดึงจากแคตตาล็อกสินค้าบริโภค
    ปัจจุบัน (เพิ่ม/ลบที่ admin แล้วขึ้นที่นี่เองทุกครั้งที่เปิดฟอร์ม) */
 function intentRewardOptionsHtml(){
-  const list = rewards.filter(r=> (r.rewardType || "consumable") !== "durable" && r.key !== "secret")
+  const list = rewards.filter(r=> (r.rewardType || "consumable") !== "durable" && Number(r.cost) > 0)
     .sort((a, b)=> rewardSortValue(a) - rewardSortValue(b));
   return `<option value="">-- เลือกรางวัล --</option>` + list.map(r=>
     `<option value="${escHtmlTicker(r.key)}">${escHtmlTicker(r.title)}${r.cost !== undefined && r.cost !== "-" ? " (" + escHtmlTicker(r.cost) + " แต้ม)" : ""}</option>`).join('');
@@ -4638,7 +4638,8 @@ function addIntentItemRow(){
 }
 function rewardCostNum(key){
   const r = rewards.find(x=> x.key === key);
-  return r && typeof r.cost === "number" ? r.cost : 0;
+  const n = r ? Number(r.cost) : 0;
+  return n > 0 ? n : 0;
 }
 function intentTotalCost(){
   let sum = 0;

@@ -4403,7 +4403,7 @@ function renderRewards(){
   /* ---------- ส่วนที่ 2: แลกแต้มเป็นสินค้าบริโภค (แลกด้วยการสแกน QR ที่ศูนย์) ---------- */
   const consumables = rewards.filter(r=> (r.rewardType || "consumable") !== "durable")
     .sort((a, b)=> rewardSortValue(a) - rewardSortValue(b));
-  if(consumables.length > 0){
+  if(SHOW_GOODS_REWARDS && consumables.length > 0){
     const consumeSection = document.createElement('div');
     consumeSection.className = "rewards-goods-section";
     consumeSection.innerHTML = `<h3>🍬 แลกแต้มเป็นสินค้าบริโภค <span class="rewards-section-note">(สแกนแลกรางวัลได้ที่ สกร.ระดับอำเภอเทิง)</span></h3>`;
@@ -4440,7 +4440,7 @@ function renderRewards(){
   /* ---------- ส่วนที่ 3: แลกแต้มเป็นสินค้าอุปโภค (กรอกที่อยู่เพื่อจัดส่ง) ---------- */
   const durables = rewards.filter(r=> r.rewardType === "durable")
     .sort((a, b)=> rewardSortValue(a) - rewardSortValue(b));
-  if(durables.length > 0){
+  if(SHOW_GOODS_REWARDS && durables.length > 0){
     const durableSection = document.createElement('div');
     durableSection.className = "rewards-goods-section";
     durableSection.innerHTML = `<h3>📦 แลกแต้มเป็นสินค้าอุปโภค <span class="rewards-section-note">(เลือกรางวัล และกรอกที่อยู่เพื่อจัดส่ง)</span></h3>`;
@@ -4489,6 +4489,8 @@ function buildRewardCard(r){
    หน้า admin.html (ดูส่วน "คำขอแลกชั่วโมง กพช.")
 =================================================================== */
 const KPCH_POINTS_PER_HOUR = 300;
+/* ซ่อน/แสดง ส่วนแลกสินค้าบริโภคและสินค้าอุปโภค (false = ซ่อน, true = แสดง) */
+const SHOW_GOODS_REWARDS = false;
 const KPCH_MAX_HOURS = 50;           // สิทธิ์สูงสุดต่อผู้อ่าน 1 คน
 const KPCH_FULL_MSG = "สิทธิ์การแลกเป็น ชั่วโมง กพช. ครบแล้ว โปรดนำแต้มไปแลกเป็นรางวัลอย่างอื่นแทน";
 let kpchHoursUsed = 0;

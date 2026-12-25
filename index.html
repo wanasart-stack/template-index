@@ -4502,7 +4502,9 @@ async function refreshKpchLimit(){
     const snap = await withTimeout(currentUserDocRef.collection('redemptions').get(), 8000, 'kpchHours');
     let sum = 0;
     snap.forEach(d=>{
-      const m = String((d.data() || {}).rewardTitle || "").match(/แลกชั่วโมง กพช\.\s*(\d+)\s*ชั่วโมง/);
+      const rd = d.data() || {};
+      if(rd.refunded || String(rd.rewardTitle || "").includes("คืนแต้มแล้ว")) return;
+      const m = String(rd.rewardTitle || "").match(/แลกชั่วโมง กพช\.\s*(\d+)\s*ชั่วโมง/);
       if(m) sum += parseInt(m[1], 10) || 0;
     });
     kpchHoursUsed = sum;
@@ -4748,14 +4750,16 @@ async function confirmIntentSubmit(){
       if(total > current) return { ok:false, message:`แต้มไม่พอ ต้องใช้ ${total} แต้ม แต่คุณเหลือ ${current} แต้ม` };
       const updated = current - total;
       tx.update(currentUserDocRef, { totalPoints: updated });
+      const redemptionRef = currentUserDocRef.collection('redemptions').doc();
       tx.set(db.collection('rewardIntents').doc(), {
+        redemptionId: redemptionRef.id,
         uid: currentUserDocRef.id,
         name, level, center,
         items, pointsUsed: total,
         status: "pending",
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
-      tx.set(currentUserDocRef.collection('redemptions').doc(), {
+      tx.set(redemptionRef, {
         rewardTitle: items.map(it=> `${it.title} x${it.qty}`).join(", ") + " (รับที่ศูนย์/ครู ศกร.)",
         cost: total,
         timestamp: firebase.firestore.FieldValue.serverTimestamp(),
@@ -4891,7 +4895,9 @@ document.getElementById('kpchConfirmSubmitBtn').addEventListener('click', async 
       tx.update(currentUserDocRef, { totalPoints: updated });
 
       const requestRef = db.collection('kpchRequests').doc();
+      const redemptionRef = currentUserDocRef.collection('redemptions').doc();
       tx.set(requestRef, {
+        redemptionId: redemptionRef.id,
         studentName: name,
         studentId: studentId,
         learningCenter: learningCenter,
@@ -4904,7 +4910,6 @@ document.getElementById('kpchConfirmSubmitBtn').addEventListener('click', async 
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
 
-      const redemptionRef = currentUserDocRef.collection('redemptions').doc();
       tx.set(redemptionRef, {
         rewardTitle: `แลกชั่วโมง กพช. ${hours} ชั่วโมง (${center})`,
         cost: pointsNeeded,
@@ -5067,7 +5072,9 @@ document.getElementById('shippingConfirmSubmitBtn').addEventListener('click', as
       tx.update(currentUserDocRef, { totalPoints: updated });
 
       const orderRef = db.collection('shippingOrders').doc();
+      const redemptionRef = currentUserDocRef.collection('redemptions').doc();
       tx.set(orderRef, {
+        redemptionId: redemptionRef.id,
         rewardKey: d.rewardKey,
         rewardTitle: d.rewardTitle,
         cost: cost,
@@ -5080,7 +5087,6 @@ document.getElementById('shippingConfirmSubmitBtn').addEventListener('click', as
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
 
-      const redemptionRef = currentUserDocRef.collection('redemptions').doc();
       tx.set(redemptionRef, {
         rewardTitle: `${d.rewardTitle} (จัดส่งทางไปรษณีย์)`,
         cost: cost,
